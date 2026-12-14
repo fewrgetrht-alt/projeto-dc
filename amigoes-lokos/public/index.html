@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amigões LOKOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17132b;--panel:#231d40;--soft:#322a58;--ink:#f3f0ff;--mute:#aaa1cf;--a:#ff4fa3;--size:15px;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:var(--size)/1.45 Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit;background:var(--soft);border:0;border-radius:14px;padding:10px 14px}
+button{cursor:pointer}button.on{background:var(--a);color:#17132b;font-weight:600}
+input[type=range],input[type=checkbox],input[type=color]{padding:0;accent-color:var(--a)}
+:focus-visible{outline:3px solid var(--a)}
+h1{font:clamp(24px,8vw,52px) Bungee,sans-serif;color:var(--a);margin:0;text-align:center}
+#login{height:100%;display:grid;place-content:center;gap:12px;padding:20px;text-align:center}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/1fr 300px;gap:10px;padding:10px}
+header{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:22px;margin-right:auto}
+main,#side{background:var(--panel);border-radius:20px;padding:12px;min-height:0;display:flex;flex-direction:column}
+main{overflow:auto}
+#stage{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+figure{margin:0}video{width:100%;max-height:70vh;background:#000;border-radius:16px}
+#empty{margin:auto;color:var(--mute);text-align:center}
+#people{list-style:none;margin:0 0 10px;padding:0;max-height:40%;overflow:auto}
+#people li{display:grid;grid-template-columns:1fr 100px;gap:8px;padding:6px 10px;border-radius:12px}
+#people li.talk{box-shadow:inset 0 0 0 2px var(--a)}
+#msgs{flex:1;overflow:auto;overflow-wrap:anywhere;min-height:120px}#msgs p{margin:0 0 6px}#msgs small{color:var(--mute)}
+#dock{grid-column:1/-1;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-bottom:env(safe-area-inset-bottom)}
+#leave{background:#e5484d}
+dialog{background:var(--panel);color:var(--ink);border:0;border-radius:20px;width:min(440px,94vw);padding:20px}
+dialog::backdrop{background:#000a}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+dialog select,dialog input[type=range]{width:55%}
+h3{margin:18px 0 4px;color:var(--a)}meter{width:100%}
+@media(max-width:800px){#app{height:auto;display:flex;flex-direction:column}main{min-height:45vh}#msgs{max-height:240px}
+#dock{position:sticky;bottom:0;background:var(--bg);padding-top:8px}#dock button{flex:1 1 30%;font-size:13px}}
+#tools{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}#tools button,.msg button{padding:4px 8px;font-size:12px;margin:0 4px 4px 0}.msg img{display:block;max-width:100%;border-radius:10px}.msg a{display:block;color:var(--a)}
+.msg{padding:4px 6px;border-radius:8px}.msg.ping{background:#ffd16633}.msg small{display:inline-block}.msg .act{opacity:.7;background:none}#search,#text{width:100%}#emojis button{padding:2px 4px;background:none}#hint,#typing{margin:2px 0;color:var(--mute);font-size:12px;cursor:pointer}mark{background:var(--a);color:#17132b;border-radius:4px}
+</style>
+</head>
+<body>
+<form id="login">
+  <h1>Amigões LOKOS</h1>
+  <p>Escolha seu nome e cola na call.</p>
+  <input id="name" placeholder="Nome de usuário" maxlength="20" required>
+  <input id="pass" type="password" placeholder="Senha (se tiver)">
+  <button class="on">Entrar</button>
+  <p id="error" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header><h1>Amigões LOKOS</h1><span id="rooms"></span><button id="addRoom">+ Sala</button><select id="status" aria-label="Status"><option>🟢 Online</option><option>🌙 Ausente</option><option>⛔ Não perturbe</option><option>🎮 Jogando</option><option>📚 Estudando</option></select><button id="config">Configurações</button></header>
+  <main><div id="stage"></div><div id="empty">Ninguém está transmitindo. Ligue a câmera ou compartilhe a tela.</div></main>
+  <section id="side">
+    <ul id="people"></ul>
+    <input id="search" type="search" placeholder="Buscar no chat">
+    <div id="msgs" aria-live="polite"></div>
+    <div id="typing"></div><div id="hint"></div><div id="emojis"></div>
+    <div id="tools"><button id="attach">Enviar arquivo</button><button id="poll">Enquete</button></div>
+    <input type="file" id="file" hidden>
+    <form id="send"><input id="text" placeholder="Mensagem" autocomplete="off" style="width:100%"></form>
+  </section>
+  <div id="dock">
+    <button id="mic">Ligar microfone</button>
+    <button id="deaf">Silenciar tudo</button>
+    <button id="cam">Ligar câmera</button>
+    <button id="flip" hidden>Virar câmera</button>
+    <button id="screen">Compartilhar tela</button>
+    <button id="rec">Gravar</button>
+    <button id="leave">Sair</button>
+  </div>
+</div>
+
+<dialog id="dialog">
+  <h3>Áudio</h3>
+  <label>Microfone <select id="input"></select></label>
+  <label>Saída de som <select id="output"></select></label>
+  <label>Anti-eco <input type="checkbox" id="echo"></label>
+  <label>Redução de ruído <input type="checkbox" id="noise"></label>
+  <label>Volume automático <input type="checkbox" id="agc"></label>
+  <label>Volume do microfone <input type="range" id="gain" min="0" max="2" step="0.1"></label>
+  <label>Corte de ruído <input type="range" id="gate" min="0" max="0.08" step="0.005"></label>
+  <meter id="level" max="0.2"></meter>
+  <label>Ouvir meu microfone (use fone) <input type="checkbox" id="monitor"></label>
+  <label>Apertar Espaço para falar <input type="checkbox" id="ptt"></label>
+  <label>Sons de entrada e saída <input type="checkbox" id="sounds"></label>
+  <h3>Perfil</h3>
+  <label>Seu emoji <input id="avatar" size="3"></label>
+  <label>Notificações <input type="checkbox" id="notify"></label>
+  <h3>Aparência</h3>
+  <label>Cor de destaque <input type="color" id="color"></label>
+  <label>Tamanho do texto <input type="range" id="size" min="13" max="20"></label>
+  <label>Mostrar chat <input type="checkbox" id="chatOn"></label>
+  <h3>Tela compartilhada</h3>
+  <label>Resolução <select id="res"><option value="720">720p</option><option value="1080">1080p</option></select></label>
+  <label>Quadros por segundo <select id="fps"><option>30</option><option>60</option></select></label>
+  <form method="dialog"><button class="on">Pronto</button></form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const ice = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+const peers = new Map();
+let ws, myId, myName, room = 'geral', mic, screen, cam, preview, facing = 'user';
+let ctx, gate, gain, monitor, raw, muted = false, deaf = false, held = false;
+const cfg = { input: '', output: '', echo: true, noise: true, agc: true, gain: 1, gate: 0.015, monitor: false, ptt: false, sounds: true, color: '#ff4fa3', size: 15, chatOn: true, avatar: '😎', notify: false, res: '720', fps: '30' };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('lokos'))); $('name').value = localStorage.getItem('lokos-name') || ''; } catch {}
+
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const send = msg => ws.send(JSON.stringify(msg));
+const toggle = (id, on, a, b) => { $(id).textContent = on ? a : b; $(id).classList.toggle('on', on); };
+
+function renderRooms(list) {
+  $('rooms').replaceChildren(...list.flatMap(r => {
+    const b = el('button', r);
+    b.dataset.room = r;
+    b.classList.toggle('on', r === room);
+    b.onclick = () => { if (recording()) return alert('Pare a gravação antes de trocar de sala.'); if (r !== room) send({ type: 'join', room: r }); };
+    return [b, ' '];
+  }));
+}
+const tag = (p, name) => `${p.avatar || '🙂'} ${name}` + (p.status && !p.status.includes('Online') ? ` (${p.status})` : '');
+
+function beep(freq) {
+  if (!cfg.sounds || deaf || !ctx) return;
+  const o = ctx.createOscillator(), g = new GainNode(ctx, { gain: 0.08 });
+  o.frequency.value = freq; o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.15);
+}
+
+$('login').onsubmit = e => {
+  e.preventDefault();
+  myName = $('name').value.trim();
+  if (!myName) return;
+  try { localStorage.setItem('lokos-name', myName); } catch {}
+  ctx ||= new AudioContext();
+  ctx.resume();
+  if (ws) { ws.onclose = null; ws.close(); }
+  ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
+  ws.onopen = () => send({ type: 'join', name: myName, room, pass: $('pass').value });
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.type === 'welcome') isAdmin = m.admin; handle(m); extra(m); };
+  ws.onclose = () => { alert('Conexão perdida.'); location.reload(); };
+};
+
+async function handle(m) {
+  if (m.type === 'error') $('error').textContent = m.text;
+  if (m.type === 'welcome') {
+    [...peers.keys()].forEach(drop);
+    myId = m.id; room = m.room;
+    $('login').hidden = true; $('app').hidden = false;
+    $('msgs').replaceChildren();
+    document.querySelectorAll('[data-room]').forEach(b => b.classList.toggle('on', b.dataset.room === room));
+    m.peers.forEach(p => connect(p.id, p.name));
+    refresh();
+  }
+  if (m.type === 'joined') { connect(m.id, m.name); refresh(); beep(660); }
+  if (m.type === 'left') { drop(m.id); refresh(); beep(330); }
+  if (m.type === 'signal') signal(m.from, m.data);
+}
+
+function connect(id, name) {
+  const pc = new RTCPeerConnection(ice);
+  const p = { pc, name, polite: myId > id, making: false, ignore: false, media: new Map() };
+  peers.set(id, p);
+  pc.onicecandidate = e => e.candidate && send({ type: 'signal', to: id, data: { candidate: e.candidate } });
+  pc.onnegotiationneeded = async () => {
+    try {
+      p.making = true;
+      await pc.setLocalDescription();
+      send({ type: 'signal', to: id, data: { description: pc.localDescription } });
+    } finally { p.making = false; }
+  };
+  pc.ontrack = ({ streams: [s] }) => show(p, s);
+  for (const s of [mic, screen, cam]) if (s) s.getTracks().forEach(t => pc.addTrack(t, s));
+}
+
+async function signal(id, { description, candidate }) {
+  const p = peers.get(id);
+  if (!p) return;
+  const { pc } = p;
+  try {
+    if (description) {
+      const clash = description.type === 'offer' && (p.making || pc.signalingState !== 'stable');
+      p.ignore = !p.polite && clash;
+      if (p.ignore) return;
+      await pc.setRemoteDescription(description);
+      if (description.type === 'offer') {
+        await pc.setLocalDescription();
+        send({ type: 'signal', to: id, data: { description: pc.localDescription } });
+      }
+    } else if (candidate) {
+      await pc.addIceCandidate(candidate);
+    }
+  } catch (err) { if (!p.ignore) console.error(err); }
+}
+
+function show(p, stream) {
+  if (p.media.has(stream.id)) return;
+  const fig = el('figure'), v = el('video');
+  v.autoplay = v.playsInline = true;
+  v.srcObject = stream;
+  v.onclick = () => v.requestFullscreen?.();
+  setOutput(v, p);
+  fig.append(v, el('figcaption', 'Vídeo de ' + p.name));
+  p.media.set(stream.id, fig);
+  $('stage').append(fig);
+  const update = () => {
+    fig.hidden = !stream.getVideoTracks().length;
+    if (!stream.getTracks().length) { fig.remove(); p.media.delete(stream.id); }
+    empty();
+  };
+  stream.onaddtrack = stream.onremovetrack = update;
+  update();
+}
+
+function drop(id) {
+  const p = peers.get(id);
+  if (!p) return;
+  p.pc.close();
+  p.media.forEach(f => f.remove());
+  peers.delete(id);
+}
+
+function setOutput(v, p) {
+  v.volume = p.vol ?? 1;
+  v.muted = deaf;
+  if (cfg.output) v.setSinkId?.(cfg.output).catch(() => {});
+}
+const outputs = () => peers.forEach(p => p.media.forEach(f => setOutput(f.querySelector('video'), p)));
+const empty = () => $('empty').hidden = !!document.querySelector('#stage figure:not([hidden])');
+function refresh() {
+  const me = el('li', tag({ avatar: cfg.avatar, status: $('status').value }, myName + ' (você)'));
+  me.id = 'me';
+  $('people').replaceChildren(me, ...[...peers.values()].map(p => {
+    const li = el('li', tag(p, p.name)), r = el('input');
+    Object.assign(r, { type: 'range', max: 1, step: 0.05, value: p.vol ?? 1, title: 'Volume de ' + p.name });
+    li.title = 'Duplo clique: mensagem privada';
+    li.ondblclick = () => { $('text').value = '/pm ' + p.name + ': '; $('text').focus(); };
+    r.oninput = () => { p.vol = +r.value; outputs(); };
+    li.append(r);
+    p.li = li;
+    if (isAdmin) {
+      const k = el('button', 'Expulsar');
+      k.onclick = () => confirm('Expulsar ' + p.name + '?') && send({ type: 'kick', to: [...peers].find(x => x[1] === p)[0] });
+      li.append(k);
+    }
+    return li;
+  }));
+  empty();
+}
+
+const gateCode = `registerProcessor('gate', class extends AudioWorkletProcessor {
+  constructor() { super(); this.th = 0; this.g = 0; this.hold = 0; this.n = 0; this.port.onmessage = e => this.th = e.data; }
+  process([input], [output]) {
+    const src = input[0]; if (!src) return true;
+    let sum = 0; for (const x of src) sum += x * x;
+    const level = Math.sqrt(sum / src.length);
+    if (level > this.th) this.hold = sampleRate * 0.3; else this.hold -= src.length;
+    const target = this.hold > 0 ? 1 : 0;
+    for (let i = 0; i < src.length; i++) {
+      this.g += (target - this.g) * (target > this.g ? 0.02 : 0.001);
+      output[0][i] = src[i] * this.g;
+    }
+    if (++this.n % 30 === 0) this.port.postMessage(level);
+    return true;
+  }
+});`;
+
+function updateMic() {
+  const live = !!mic && !muted && !deaf && (!cfg.ptt || held);
+  if (mic) mic.getAudioTracks()[0].enabled = live;
+  toggle('mic', live, 'Desligar microfone', mic && cfg.ptt && !muted ? 'Segure Espaço' : 'Ligar microfone');
+}
+
+let source;
+async function capture() {
+  const audio = { echoCancellation: cfg.echo, noiseSuppression: cfg.noise, autoGainControl: cfg.agc };
+  if (cfg.input) audio.deviceId = { ideal: cfg.input };
+  source?.disconnect();
+  raw?.getTracks().forEach(t => t.stop());
+  raw = await navigator.mediaDevices.getUserMedia({ audio });
+  source = ctx.createMediaStreamSource(raw);
+  source.connect(gate);
+}
+
+async function createMic() {
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([gateCode], { type: 'text/javascript' })));
+  gate = new AudioWorkletNode(ctx, 'gate', { outputChannelCount: [1] });
+  gain = new GainNode(ctx);
+  monitor = new GainNode(ctx, { gain: 0 });
+  const out = ctx.createMediaStreamDestination();
+  gate.connect(gain).connect(out);
+  gain.connect(monitor).connect(ctx.destination);
+  gate.port.onmessage = e => {
+    $('level').value = e.data;
+    $('me')?.classList.toggle('talk', e.data > Math.max(cfg.gate, 0.01) && mic?.getAudioTracks()[0].enabled);
+  };
+  await capture();
+  mic = out.stream;
+  apply();
+  peers.forEach(p => mic.getTracks().forEach(t => p.pc.addTrack(t, mic)));
+  devices();
+}
+
+let busy = false;
+$('mic').onclick = async () => {
+  if (busy) return;
+  busy = true;
+  try {
+    if (!mic) { muted = false; await createMic(); } else muted = !muted;
+    updateMic();
+  } catch { alert('Não consegui acessar o microfone. Libere a permissão no navegador.'); }
+  busy = false;
+};
+$('deaf').onclick = () => { deaf = !deaf; toggle('deaf', deaf, 'Voltar a ouvir', 'Silenciar tudo'); outputs(); updateMic(); };
+const typing = e => e.target.matches('#text,#name,#pass,#search,#avatar,select') || $('dialog').open;
+onkeydown = e => { if (e.code === 'Space' && cfg.ptt && !typing(e)) { e.preventDefault(); held = true; updateMic(); } };
+onkeyup = e => { if (e.code === 'Space' && cfg.ptt && !typing(e)) { e.preventDefault(); held = false; updateMic(); } };
+onblur = () => { held = false; updateMic(); };
+
+function apply() {
+  document.documentElement.style.setProperty('--a', cfg.color);
+  document.documentElement.style.setProperty('--size', cfg.size + 'px');
+  $('msgs').hidden = $('send').hidden = !cfg.chatOn;
+  if (gate) { gate.port.postMessage(+cfg.gate); gain.gain.value = cfg.gain; monitor.gain.value = cfg.monitor ? 1 : 0; }
+}
+
+async function devices() {
+  const list = await navigator.mediaDevices?.enumerateDevices() || [];
+  for (const [id, kind] of [['input', 'audioinput'], ['output', 'audiooutput']]) {
+    $(id).replaceChildren(new Option('Padrão do sistema', ''), ...list.filter(d => d.kind === kind && d.label).map(d => new Option(d.label, d.deviceId)));
+    $(id).value = cfg[id];
+  }
+}
+
+for (const key in cfg) {
+  const input = $(key), check = input.type === 'checkbox';
+  if (check) input.checked = cfg[key]; else input.value = cfg[key];
+  input.oninput = async () => {
+    cfg[key] = check ? input.checked : input.value;
+    try { localStorage.setItem('lokos', JSON.stringify(cfg)); } catch {}
+    apply();
+    if (key === 'output') outputs();
+    if (key === 'ptt') updateMic();
+    if (key === 'avatar' && ws?.readyState === 1) sendStatus();
+    if (key === 'notify' && cfg.notify) window.Notification?.requestPermission();
+    if (mic && ['input', 'echo', 'noise', 'agc'].includes(key)) await capture().catch(() => alert('Não consegui trocar o microfone.'));
+  };
+}
+$('config').onclick = () => { devices(); $('dialog').showModal(); };
+apply();
+
+let isAdmin = false, recorder;
+function recording() { return recorder?.state === 'recording'; }
+const msgs = new Map();
+const FX = { Buzina: [220, 220, 220], Triste: [392, 370, 330], 'Vitória': [523, 659, 1047], Sino: [1319, 988] };
+for (const name in FX) {
+  const b = el('button', name);
+  b.onclick = () => send({ type: 'fx', fx: name });
+  $('tools').append(b);
+}
+
+function line(node) { $('msgs').append(node); $('msgs').scrollTop = $('msgs').scrollHeight; }
+
+let replyTo = null, editing = null, unread = 0, lastTyping = 0, typingTimer;
+const hint = text => $('hint').textContent = text ? text + ' (clique para cancelar)' : '';
+$('hint').onclick = () => { replyTo = editing = null; $('text').value = ''; hint(); };
+
+function fill(node, text) {
+  node.replaceChildren(...text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|https?:\/\/\S+|@[\p{L}\p{N}_]+)/u).map((t, i) => {
+    if (!(i % 2)) return t;
+    if (t.startsWith('**')) return el('b', t.slice(2, -2));
+    if (t[0] === '*') return el('i', t.slice(1, -1));
+    if (t[0] === '`') return el('code', t.slice(1, -1));
+    if (t[0] === '@') return el('mark', t);
+    return Object.assign(el('a', t), { href: t, target: '_blank', rel: 'noopener' });
+  }));
+}
+
+function notify(title, text, important) {
+  if ($('status').value.includes('perturbe')) return;
+  if (important) beep(880);
+  if (!document.hidden) return;
+  document.title = `(${++unread}) Amigões LOKOS`;
+  if (important && cfg.notify && window.Notification?.permission === 'granted') try { new Notification(title, { body: text }); } catch {}
+}
+addEventListener('focus', () => { unread = 0; document.title = 'Amigões LOKOS'; });
+
+const paint = x => x.buttons.forEach((b, i) => b.textContent = x.labels[i] + (x.m.votes[i]?.length ? ' ' + x.m.votes[i].length : ''));
+
+function chat(m, old) {
+  const box = el('div', ''), head = el('p', ''), body = el('span', '');
+  const time = el('small', new Date(m.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + (m.edited ? ' (editada)' : ''));
+  box.className = 'msg';
+  head.append(el('b', `${m.avatar || '🙂'} ${m.name} `), time);
+  if (m.reply) box.append(el('small', `↪ ${m.reply.name}: ${m.reply.text}`));
+  fill(body, m.poll ? 'Enquete: ' + m.poll.q : m.text);
+  box.append(head, body, el('br', ''));
+  if (m.file) {
+    const image = /^data:image\/(png|jpeg|gif|webp);base64,/.test(m.file.data);
+    if (image) box.append(Object.assign(new Image(), { src: m.file.data, alt: m.file.name }));
+    const link = el('a', 'Baixar ' + m.file.name);
+    link.href = image ? m.file.data : m.file.data.replace(/^data:[^;,]*/, 'data:application/octet-stream');
+    link.download = m.file.name;
+    box.append(link);
+  }
+  const add = (label, fn, cls) => { const b = el('button', label); b.className = cls || ''; b.onclick = fn; box.append(b); return b; };
+  const labels = m.poll ? m.poll.options : ['👍', '😂', '❤️', '🔥'];
+  const x = { m, box, body, time, labels, buttons: labels.map((label, value) => add(label, () => send({ type: 'react', msg: m.id, value }))) };
+  add('Responder', () => { replyTo = m.id; editing = null; hint('Respondendo ' + m.name); $('text').focus(); }, 'act');
+  if (m.from === myId && !m.poll) add('Editar', () => { editing = m.id; replyTo = null; $('text').value = m.text; hint('Editando'); $('text').focus(); }, 'act');
+  if (m.from === myId || isAdmin) add('Apagar', () => confirm('Apagar mensagem?') && send({ type: 'del', msg: m.id }), 'act');
+  msgs.set(m.id, x);
+  paint(x);
+  line(box);
+  if (old || m.name === myName) return;
+  const mention = m.text.toLowerCase().includes('@' + myName.toLowerCase());
+  box.classList.toggle('ping', mention);
+  notify(m.name, m.text, mention);
+}
+
+function sendStatus() { send({ type: 'status', status: $('status').value, avatar: cfg.avatar }); refresh(); }
+$('status').onchange = sendStatus;
+$('addRoom').onclick = () => { const name = prompt('Nome da nova sala'); if (name) send({ type: 'newroom', name }); };
+$('search').oninput = () => [...$('msgs').children].forEach(n => n.hidden = !n.textContent.toLowerCase().includes($('search').value.toLowerCase()));
+for (const emoji of ['😀', '😂', '😎', '🔥', '❤️', '👍', '🎮', '💀']) {
+  const b = el('button', emoji);
+  b.onclick = () => { $('text').value += emoji; $('text').focus(); };
+  $('emojis').append(b);
+}
+$('text').oninput = () => { if (Date.now() - lastTyping > 2000) { lastTyping = Date.now(); send({ type: 'typing' }); } };
+addEventListener('keydown', e => {
+  const id = { KeyM: 'mic', KeyD: 'deaf' }[e.code];
+  if (id && e.ctrlKey && e.shiftKey && !$('app').hidden) { e.preventDefault(); $(id).click(); }
+});
+
+function extra(m) {
+  if (m.type === 'error') ws.onclose = null;
+  if (m.type === 'kicked') { ws.onclose = null; alert('Você foi expulso.'); location.reload(); }
+  if (m.type === 'welcome') { msgs.clear(); }
+  if (m.type === 'welcome') {
+    renderRooms(m.rooms);
+    $('hint').onclick();
+    m.history.forEach(x => chat(x, true));
+    m.peers.forEach(p => Object.assign(peers.get(p.id), { status: p.status, avatar: p.avatar }));
+    sendStatus();
+  }
+  if (m.type === 'rooms') renderRooms(m.rooms);
+  if (m.type === 'chat') { $('typing').textContent = ''; chat(m); }
+  const x = msgs.get(m.msg);
+  if (m.type === 'react' && x) { x.m.votes = m.votes; paint(x); }
+  if (m.type === 'edit' && x) { x.m.text = m.text; fill(x.body, m.text); x.time.textContent += ' (editada)'; }
+  if (m.type === 'del' && x) { x.box.remove(); msgs.delete(m.msg); }
+  if (m.type === 'typing') {
+    $('typing').textContent = m.name + ' está digitando…';
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => $('typing').textContent = '', 3000);
+  }
+  if (m.type === 'status' && peers.has(m.id)) { Object.assign(peers.get(m.id), { status: m.status, avatar: m.avatar }); refresh(); }
+  if (m.type === 'pm') {
+    line(el('p', `🔒 ${m.from} → ${m.to}: ${m.text}`));
+    if (m.from !== myName) notify(m.from, m.text, true);
+  }
+  if (m.type === 'info') line(el('p', m.text));
+  if (m.type === 'fx' && Object.hasOwn(FX, m.fx)) {
+    line(el('p', m.name + ' tocou ' + m.fx));
+    if (cfg.sounds && !deaf) FX[m.fx].forEach((freq, i) => {
+      const o = new OscillatorNode(ctx, { type: 'sawtooth', frequency: freq });
+      o.connect(new GainNode(ctx, { gain: 0.05 })).connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.22); o.stop(ctx.currentTime + i * 0.22 + 0.2);
+    });
+  }
+  if (m.type === 'rec') line(el('p', '🔴 ' + m.name + (m.on ? ' começou a gravar' : ' parou de gravar')));
+}
+
+$('attach').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  $('file').value = '';
+  if (!f) return;
+  if (f.size > 2e6) return alert('O limite é 2 MB por arquivo.');
+  const reader = new FileReader();
+  reader.onload = () => send({ type: 'chat', file: { name: f.name, data: reader.result } });
+  reader.readAsDataURL(f);
+};
+$('poll').onclick = () => {
+  const [q, ...options] = (prompt('Pergunta; opção 1; opção 2 (separe com ;)') || '').split(';').map(t => t.trim()).filter(Boolean);
+  if (options.length >= 2) send({ type: 'chat', poll: { q, options } });
+  else if (q) alert('Coloque pelo menos duas opções.');
+};
+
+$('rec').onclick = () => {
+  if (recording()) return recorder.stop();
+  const mix = ctx.createMediaStreamDestination();
+  const remote = [...peers.values()].flatMap(p => [...p.media.values()].map(f => f.querySelector('video').srcObject));
+  for (const st of [...remote, mic, screen]) if (st?.getAudioTracks().length) ctx.createMediaStreamSource(st).connect(mix);
+  const video = (screen || remote.find(st => st.getVideoTracks().length) || cam)?.getVideoTracks()[0];
+  const parts = [];
+  recorder = new MediaRecorder(new MediaStream([...mix.stream.getTracks(), ...(video ? [video] : [])]));
+  recorder.ondataavailable = e => parts.push(e.data);
+  recorder.onstop = () => {
+    const type = recorder.mimeType;
+    const a = Object.assign(el('a', ''), { href: URL.createObjectURL(new Blob(parts, { type })), download: 'lokos.' + (type.includes('mp4') ? 'mp4' : 'webm') });
+    a.click();
+    send({ type: 'rec', on: false });
+    toggle('rec', false, '', 'Gravar');
+  };
+  recorder.start(1000);
+  send({ type: 'rec', on: true });
+  toggle('rec', true, 'Parar gravação', '');
+};
+
+// Acende o nome de quem está falando
+setInterval(() => peers.forEach(p => {
+  const st = [...p.media.values()].map(f => f.querySelector('video').srcObject).find(x => x.getAudioTracks().length && !x.getVideoTracks().length);
+  if (st && p.heard !== st) {
+    p.heard = st;
+    p.analyser = ctx.createAnalyser();
+    ctx.createMediaStreamSource(st).connect(p.analyser);
+  }
+  if (!p.analyser) return;
+  const data = new Float32Array(p.analyser.fftSize);
+  p.analyser.getFloatTimeDomainData(data);
+  p.li?.classList.toggle('talk', Math.hypot(...data) / Math.sqrt(data.length) > 0.02);
+}), 150);
+
+const getCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+
+$('cam').onclick = async () => {
+  if (cam) {
+    const tracks = cam.getTracks();
+    peers.forEach(p => p.pc.getSenders().forEach(s => tracks.includes(s.track) && p.pc.removeTrack(s)));
+    tracks.forEach(t => t.stop());
+    preview.remove(); cam = null;
+  } else {
+    try { cam = await getCam(); } catch { return alert('Não consegui acessar a câmera.'); }
+    peers.forEach(p => cam.getTracks().forEach(t => p.pc.addTrack(t, cam)));
+    preview = el('figure');
+    const v = el('video');
+    v.autoplay = v.playsInline = v.muted = true;
+    v.srcObject = cam;
+    preview.append(v, el('figcaption', 'Sua câmera'));
+    $('stage').append(preview);
+  }
+  $('cam').textContent = cam ? 'Desligar câmera' : 'Ligar câmera';
+  $('cam').classList.toggle('on', !!cam);
+  $('flip').hidden = !cam;
+  empty();
+};
+
+$('flip').onclick = async () => {
+  const old = cam.getVideoTracks()[0];
+  old.stop();
+  facing = facing === 'user' ? 'environment' : 'user';
+  try {
+    const track = (await getCam()).getVideoTracks()[0];
+    for (const p of peers.values()) await p.pc.getSenders().find(s => s.track === old)?.replaceTrack(track);
+    cam.removeTrack(old); cam.addTrack(track);
+    preview.querySelector('video').srcObject = cam;
+  } catch { $('cam').click(); }
+};
+
+// Celulares não deixam o navegador compartilhar a tela
+if (!navigator.mediaDevices?.getDisplayMedia) $('screen').hidden = true;
+
+$('screen').onclick = async () => {
+  if (screen) return stopScreen();
+  try {
+    screen = await navigator.mediaDevices.getDisplayMedia({ video: { height: { ideal: +cfg.res }, frameRate: { ideal: +cfg.fps } }, audio: true });
+  } catch { return; }
+  peers.forEach(p => screen.getTracks().forEach(t => p.pc.addTrack(t, screen)));
+  screen.getVideoTracks()[0].onended = stopScreen;
+  $('screen').textContent = 'Parar de compartilhar';
+  $('screen').classList.add('on');
+};
+
+function stopScreen() {
+  if (!screen) return;
+  const tracks = screen.getTracks();
+  peers.forEach(p => p.pc.getSenders().forEach(s => tracks.includes(s.track) && p.pc.removeTrack(s)));
+  tracks.forEach(t => t.stop());
+  screen = null;
+  $('screen').textContent = 'Compartilhar tela';
+  $('screen').classList.remove('on');
+}
+
+$('send').onsubmit = e => {
+  e.preventDefault();
+  const text = $('text').value.trim();
+  const pm = text.match(/^\/pm ([^:]+):\s*(.+)/);
+  if (pm) send({ type: 'pm', to: pm[1], text: pm[2] });
+  else if (text) send(editing ? { type: 'edit', msg: editing, text } : { type: 'chat', text, reply: replyTo });
+  $('text').value = '';
+  replyTo = editing = null;
+  hint();
+};
+$('leave').onclick = () => recording() ? alert('Pare a gravação antes de sair.') : location.reload();
+</script>
+</body>
+</html>
